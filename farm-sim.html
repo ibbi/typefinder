@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pixel Farm Duel</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    body {
+      font-family: 'Press Start 2P', monospace;
+      background: #1a1a2e;
+      min-height: 100vh;
+      padding: 12px;
+      color: #fff;
+      font-size: 10px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #f0c040;
+      text-shadow: 2px 2px 0 #704214;
+      margin-bottom: 12px;
+      font-size: 16px;
+      letter-spacing: 2px;
+    }
+
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      background: #3d2817;
+      border: 4px solid #1a0f08;
+      margin-bottom: 12px;
+      box-shadow: inset -2px -2px 0 #2a1a0f, inset 2px 2px 0 #5a3d28;
+    }
+
+    .turn-indicator {
+      color: #f0c040;
+      font-size: 10px;
+    }
+
+    .day-counter {
+      color: #80b0e0;
+      font-size: 12px;
+    }
+
+    .weather-global {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #a08060;
+      font-size: 8px;
+    }
+
+    .weather-global svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .game-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .player-side {
+      border: 4px solid #1a0f08;
+      background: #2a1a0f;
+      opacity: 0.6;
+      transition: opacity 0.3s, box-shadow 0.3s;
+      position: relative;
+    }
+
+    .player-side.active {
+      opacity: 1;
+      box-shadow: 0 0 0 3px #f0c040;
+    }
+
+    .player-side.winner {
+      box-shadow: 0 0 0 4px #70a040, 0 0 20px #70a040;
+    }
+
+    .player-side.loser {
+      box-shadow: 0 0 0 4px #c04040;
+    }
+
+    .player-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #3d2817;
+      border-bottom: 3px solid #1a0f08;
+    }
+
+    .player-side:first-child .player-header {
+      background: #2d3d47;
+    }
+
+    .player-side:last-child .player-header {
+      background: #472d2d;
+    }
+
+    .player-name {
+      font-size: 10px;
+      color: #f0c040;
+    }
+
+    .player-gold {
+      font-size: 11px;
+      color: #f0d040;
+    }
+
+    .player-stats {
+      display: flex;
+      gap: 12px;
+      font-size: 7px;
+      color: #a08060;
+    }
+
+    .farm-view {
+      height: 220px;
+      background: #70a040;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 3px solid #1a0f08;
+    }
+
+    .farm-view.night {
+      background: #305020;
+    }
+
+    .sky {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 35%;
+      background: linear-gradient(to bottom, #4080c0 0%, #80b0e0 100%);
+      transition: background 0.5s;
+    }
+
+    .farm-view.night .sky {
+      background: linear-gradient(to bottom, #101830 0%, #203050 100%);
+    }
+
+    .celestial {
+      position: absolute;
+      top: 10px;
+      right: 20px;
+      width: 28px;
+      height: 28px;
+    }
+
+    .ground {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      top: 35%;
+    }
+
+    .dirt-area {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 55%;
+      background: #8b5a2b;
+      border-top: 3px solid #6b4423;
+    }
+
+    .farm-view.night .dirt-area {
+      background: #5a3d1f;
+    }
+
+    .building {
+      position: absolute;
+      transition: opacity 0.3s;
+    }
+
+    .building.hidden { opacity: 0; }
+
+    .house { bottom: 50%; left: 10px; }
+    .house svg { width: 28px; height: 28px; }
+
+    .barn { bottom: 48%; left: 50px; }
+    .barn svg { width: 24px; height: 24px; }
+
+    .silo { bottom: 48%; left: 90px; }
+    .silo svg { width: 16px; height: 28px; }
+
+    .windmill { bottom: 46%; right: 15px; }
+    .windmill svg { width: 28px; height: 34px; }
+
+    .windmill.active .windmill-blade {
+      animation: spin 2s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .fence-row {
+      position: absolute;
+      bottom: 47%;
+      left: 0;
+      right: 0;
+      height: 14px;
+      display: flex;
+      opacity: 0;
+    }
+
+    .fence-row.visible { opacity: 1; }
+    .fence-row div { width: 10px; height: 14px; }
+    .fence-row svg { width: 100%; height: 100%; }
+
+    .equipment-area {
+      position: absolute;
+      bottom: 50%;
+      right: 60px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .equip-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    .fields-container {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      right: 6px;
+      display: grid;
+      gap: 2px;
+    }
+
+    .fields-container.size-1 { grid-template-columns: repeat(4, 1fr); }
+    .fields-container.size-2 { grid-template-columns: repeat(5, 1fr); }
+    .fields-container.size-3 { grid-template-columns: repeat(6, 1fr); }
+
+    .field-plot {
+      aspect-ratio: 1;
+      background: #6b4423;
+      border: 2px solid #4a2d13;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: inset -1px -1px 0 #5a3d1f, inset 1px 1px 0 #7b5433;
+    }
+
+    .player-side.active .field-plot:hover {
+      border-color: #f0c040;
+      box-shadow: 0 0 0 1px #f0c040;
+    }
+
+    .field-plot.planted { background: #5a3d1f; }
+    .field-plot svg { width: 70%; height: 70%; }
+
+    .zombies-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .zombie {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      transition: left 0.8s;
+    }
+
+    .zombie.dying {
+      animation: zombieDie 0.4s forwards;
+    }
+
+    @keyframes zombieDie {
+      to { opacity: 0; transform: translateY(8px); }
+    }
+
+    .controls-panel {
+      padding: 10px;
+    }
+
+    .shop-tabs {
+      display: flex;
+      gap: 3px;
+      margin-bottom: 6px;
+    }
+
+    .shop-tab {
+      flex: 1;
+      padding: 5px;
+      font-size: 6px;
+      font-family: 'Press Start 2P', monospace;
+      background: #2a1a0f;
+      border: 2px solid #1a0f08;
+      color: #705840;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .shop-tab:hover { color: #a08060; }
+    .shop-tab.active {
+      background: #4a3020;
+      color: #f0c040;
+    }
+
+    .shop-items {
+      max-height: 120px;
+      overflow-y: auto;
+      margin-bottom: 8px;
+    }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px;
+      background: #1a0f08;
+      border: 2px solid #0a0504;
+      margin-bottom: 3px;
+    }
+
+    .player-side.active .item-row:hover {
+      border-color: #3a2a1c;
+    }
+
+    .item-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .item-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    .item-name { font-size: 6px; color: #d0b090; }
+    .item-cost { color: #a08060; font-size: 5px; margin-top: 1px; }
+    .item-owned { color: #70a040; font-size: 5px; }
+
+    button {
+      font-family: 'Press Start 2P', monospace;
+      background: #507030;
+      color: #d0e0c0;
+      border: 2px solid #304020;
+      padding: 4px 6px;
+      cursor: pointer;
+      font-size: 6px;
+      box-shadow: inset -1px -1px 0 #405020, inset 1px 1px 0 #609040;
+    }
+
+    button:hover { background: #609040; }
+    button:disabled {
+      background: #3a3a3a;
+      border-color: #2a2a2a;
+      color: #6a6a6a;
+      cursor: not-allowed;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 8px;
+      font-size: 8px;
+      margin-top: 4px;
+    }
+
+    .btn-end-turn {
+      background: #705020;
+      border-color: #503010;
+    }
+
+    .btn-end-turn:hover { background: #906030; }
+
+    .log-panel {
+      background: #0a0a0a;
+      border: 3px solid #1a0f08;
+      padding: 6px;
+      height: 70px;
+      overflow-y: auto;
+      font-size: 6px;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .log-entry { margin-bottom: 2px; }
+    .log-positive { color: #70a040; }
+    .log-negative { color: #c04040; }
+    .log-info { color: #80b0e0; }
+    .log-zombie { color: #a040a0; }
+
+    .alert-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #600000;
+      border: 4px solid #a00000;
+      padding: 15px 30px;
+      font-size: 12px;
+      color: #ff8080;
+      z-index: 1000;
+      display: none;
+      text-align: center;
+    }
+
+    .alert-banner.show { display: block; }
+
+    .game-over {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .game-over.show { display: flex; }
+
+    .game-over h2 {
+      color: #f0c040;
+      font-size: 24px;
+      text-shadow: 3px 3px 0 #704214;
+    }
+
+    .game-over .result {
+      font-size: 14px;
+      color: #70a040;
+    }
+
+    .game-over .scores {
+      display: flex;
+      gap: 40px;
+      font-size: 12px;
+    }
+
+    .game-over .score {
+      text-align: center;
+    }
+
+    .game-over .score-label {
+      color: #a08060;
+      margin-bottom: 8px;
+    }
+
+    .game-over .score-value {
+      color: #f0d040;
+      font-size: 18px;
+    }
+
+    .game-over button {
+      padding: 12px 24px;
+      font-size: 10px;
+    }
+
+    .floating-text {
+      position: absolute;
+      font-size: 10px;
+      pointer-events: none;
+      animation: floatUp 0.8s forwards;
+      z-index: 100;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-30px); }
+    }
+
+    .waiting-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.3);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #a08060;
+      font-size: 10px;
+      z-index: 50;
+    }
+
+    .player-side.active .waiting-overlay { display: none; }
+  </style>
+</head>
+<body>
+  <h1>PIXEL FARM DUEL</h1>
+
+  <div class="game-header">
+    <div class="turn-indicator" id="turn-indicator">PLAYER 1's TURN</div>
+    <div class="day-counter">DAY <span id="day">1</span> / 10</div>
+    <div class="weather-global">
+      <span id="weather-icon"></span>
+      <span id="weather-text">Sunny +20%</span>
+    </div>
+  </div>
+
+  <div class="game-container">
+    <!-- Player 1 -->
+    <div class="player-side active" id="player-0">
+      <div class="waiting-overlay">WAITING...</div>
+      <div class="player-header">
+        <div>
+          <div class="player-name">PLAYER 1</div>
+          <div class="player-stats">
+            <span>Slain: <span class="stat-slain">0</span></span>
+          </div>
+        </div>
+        <div class="player-gold"><span class="stat-gold">500</span> G</div>
+      </div>
+      <div class="farm-view">
+        <div class="sky">
+          <div class="celestial"></div>
+        </div>
+        <div class="ground">
+          <div class="dirt-area"></div>
+          <div class="building house"></div>
+          <div class="building barn hidden"></div>
+          <div class="building silo hidden"></div>
+          <div class="building windmill hidden"></div>
+          <div class="fence-row"></div>
+          <div class="equipment-area"></div>
+          <div class="fields-container size-1"></div>
+        </div>
+        <div class="zombies-container"></div>
+      </div>
+      <div class="controls-panel">
+        <div class="shop-tabs">
+          <div class="shop-tab active" data-tab="crops">SEEDS</div>
+          <div class="shop-tab" data-tab="equip">TOOLS</div>
+          <div class="shop-tab" data-tab="buildings">BUILD</div>
+        </div>
+        <div class="shop-items"></div>
+        <button class="action-btn btn-end-turn" onclick="game.endTurn()">END DAY</button>
+      </div>
+      <div class="log-panel"></div>
+    </div>
+
+    <!-- Player 2 -->
+    <div class="player-side" id="player-1">
+      <div class="waiting-overlay">WAITING...</div>
+      <div class="player-header">
+        <div>
+          <div class="player-name">PLAYER 2</div>
+          <div class="player-stats">
+            <span>Slain: <span class="stat-slain">0</span></span>
+          </div>
+        </div>
+        <div class="player-gold"><span class="stat-gold">500</span> G</div>
+      </div>
+      <div class="farm-view">
+        <div class="sky">
+          <div class="celestial"></div>
+        </div>
+        <div class="ground">
+          <div class="dirt-area"></div>
+          <div class="building house"></div>
+          <div class="building barn hidden"></div>
+          <div class="building silo hidden"></div>
+          <div class="building windmill hidden"></div>
+          <div class="fence-row"></div>
+          <div class="equipment-area"></div>
+          <div class="fields-container size-1"></div>
+        </div>
+        <div class="zombies-container"></div>
+      </div>
+      <div class="controls-panel">
+        <div class="shop-tabs">
+          <div class="shop-tab active" data-tab="crops">SEEDS</div>
+          <div class="shop-tab" data-tab="equip">TOOLS</div>
+          <div class="shop-tab" data-tab="buildings">BUILD</div>
+        </div>
+        <div class="shop-items"></div>
+        <button class="action-btn btn-end-turn" onclick="game.endTurn()">END DAY</button>
+      </div>
+      <div class="log-panel"></div>
+    </div>
+  </div>
+
+  <div class="alert-banner" id="alert">ZOMBIE ATTACK!</div>
+
+  <div class="game-over" id="game-over">
+    <h2>GAME OVER</h2>
+    <div class="result" id="result-text">PLAYER 1 WINS!</div>
+    <div class="scores">
+      <div class="score">
+        <div class="score-label">PLAYER 1</div>
+        <div class="score-value" id="score-p1">0 G</div>
+      </div>
+      <div class="score">
+        <div class="score-label">PLAYER 2</div>
+        <div class="score-value" id="score-p2">0 G</div>
+      </div>
+    </div>
+    <button onclick="location.reload()">PLAY AGAIN</button>
+  </div>
+
+  <script>
+    // Pixel Art SVGs (condensed)
+    const PIXEL_ART = {
+      wheat: `<svg viewBox="0 0 16 16"><rect x="7" y="8" width="2" height="8" fill="#5a8030"/><rect x="6" y="2" width="1" height="3" fill="#d4a030"/><rect x="7" y="1" width="2" height="4" fill="#e8c050"/><rect x="9" y="2" width="1" height="3" fill="#d4a030"/><rect x="5" y="4" width="1" height="2" fill="#d4a030"/><rect x="10" y="4" width="1" height="2" fill="#d4a030"/></svg>`,
+      corn: `<svg viewBox="0 0 16 16"><rect x="7" y="10" width="2" height="6" fill="#5a8030"/><rect x="6" y="3" width="4" height="7" fill="#e8c050"/><rect x="5" y="4" width="1" height="5" fill="#d4a030"/><rect x="10" y="4" width="1" height="5" fill="#d4a030"/><rect x="6" y="0" width="1" height="4" fill="#5a8030"/><rect x="9" y="0" width="1" height="4" fill="#5a8030"/></svg>`,
+      potato: `<svg viewBox="0 0 16 16"><rect x="4" y="8" width="8" height="6" fill="#c4956a"/><rect x="5" y="7" width="6" height="1" fill="#d4a57a"/><rect x="3" y="9" width="1" height="4" fill="#a47550"/><rect x="12" y="9" width="1" height="4" fill="#a47550"/><rect x="7" y="4" width="2" height="4" fill="#5a8030"/><rect x="5" y="2" width="2" height="3" fill="#70a040"/><rect x="9" y="2" width="2" height="3" fill="#70a040"/></svg>`,
+      carrot: `<svg viewBox="0 0 16 16"><rect x="7" y="6" width="2" height="2" fill="#e07020"/><rect x="6" y="8" width="4" height="3" fill="#e08030"/><rect x="7" y="11" width="2" height="5" fill="#d06020"/><rect x="6" y="2" width="1" height="5" fill="#70a040"/><rect x="8" y="1" width="1" height="5" fill="#5a8030"/><rect x="9" y="2" width="1" height="4" fill="#70a040"/></svg>`,
+      tomato: `<svg viewBox="0 0 16 16"><rect x="5" y="6" width="6" height="6" fill="#d03030"/><rect x="4" y="7" width="1" height="4" fill="#b02020"/><rect x="11" y="7" width="1" height="4" fill="#b02020"/><rect x="7" y="7" width="2" height="1" fill="#e05050"/><rect x="7" y="3" width="2" height="2" fill="#5a8030"/><rect x="6" y="2" width="1" height="2" fill="#70a040"/><rect x="9" y="2" width="1" height="2" fill="#70a040"/></svg>`,
+      pumpkin: `<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" fill="#d07020"/><rect x="4" y="6" width="8" height="1" fill="#e08030"/><rect x="2" y="8" width="1" height="5" fill="#b06010"/><rect x="13" y="8" width="1" height="5" fill="#b06010"/><rect x="6" y="7" width="1" height="6" fill="#b06010"/><rect x="9" y="7" width="1" height="6" fill="#b06010"/><rect x="7" y="4" width="2" height="3" fill="#5a8030"/></svg>`,
+      hoe: `<svg viewBox="0 0 16 16"><rect x="3" y="2" width="2" height="10" fill="#8b6040"/><rect x="2" y="12" width="4" height="2" fill="#606060"/><rect x="1" y="13" width="6" height="2" fill="#707070"/></svg>`,
+      sprinkler: `<svg viewBox="0 0 16 16"><rect x="6" y="8" width="4" height="6" fill="#607090"/><rect x="5" y="7" width="6" height="2" fill="#7080a0"/><rect x="7" y="5" width="2" height="2" fill="#7080a0"/><rect x="4" y="3" width="2" height="2" fill="#80c0e0"/><rect x="10" y="3" width="2" height="2" fill="#80c0e0"/><rect x="7" y="2" width="2" height="3" fill="#80c0e0"/></svg>`,
+      scarecrow: `<svg viewBox="0 0 16 16"><rect x="7" y="6" width="2" height="10" fill="#6b4020"/><rect x="2" y="7" width="12" height="2" fill="#6b4020"/><rect x="5" y="2" width="6" height="4" fill="#d4a060"/><rect x="6" y="3" width="1" height="1" fill="#202020"/><rect x="9" y="3" width="1" height="1" fill="#202020"/><rect x="7" y="5" width="2" height="1" fill="#202020"/><rect x="4" y="1" width="3" height="2" fill="#8b6040"/><rect x="9" y="1" width="3" height="2" fill="#8b6040"/></svg>`,
+      tractor: `<svg viewBox="0 0 16 16"><rect x="2" y="6" width="10" height="6" fill="#c03030"/><rect x="1" y="8" width="2" height="4" fill="#a02020"/><rect x="10" y="4" width="4" height="4" fill="#c03030"/><rect x="11" y="5" width="2" height="2" fill="#80c0e0"/><rect x="1" y="10" width="4" height="4" fill="#303030"/><rect x="2" y="11" width="2" height="2" fill="#505050"/><rect x="10" y="11" width="5" height="4" fill="#303030"/><rect x="11" y="12" width="3" height="2" fill="#505050"/></svg>`,
+      house1: `<svg viewBox="0 0 32 32"><rect x="4" y="14" width="24" height="16" fill="#8b6040"/><rect x="2" y="12" width="28" height="3" fill="#6b4020"/><rect x="6" y="8" width="20" height="6" fill="#a05030"/><rect x="10" y="4" width="12" height="6" fill="#a05030"/><rect x="10" y="20" width="6" height="10" fill="#5a3020"/><rect x="20" y="18" width="5" height="5" fill="#80c0e0"/></svg>`,
+      house2: `<svg viewBox="0 0 32 32"><rect x="2" y="14" width="28" height="18" fill="#c09060"/><rect x="0" y="12" width="32" height="3" fill="#8b6040"/><rect x="4" y="6" width="24" height="8" fill="#a05030"/><rect x="10" y="2" width="12" height="6" fill="#a05030"/><rect x="8" y="20" width="7" height="12" fill="#6b4020"/><rect x="18" y="18" width="6" height="6" fill="#80c0e0"/><rect x="26" y="6" width="4" height="8" fill="#707070"/></svg>`,
+      house3: `<svg viewBox="0 0 48 40"><rect x="2" y="18" width="44" height="22" fill="#d0a070"/><rect x="0" y="16" width="48" height="3" fill="#a07040"/><rect x="6" y="8" width="36" height="10" fill="#c06040"/><rect x="14" y="2" width="20" height="8" fill="#c06040"/><rect x="10" y="26" width="10" height="14" fill="#8b5030"/><rect x="26" y="22" width="8" height="8" fill="#a0d0f0"/><rect x="40" y="4" width="5" height="14" fill="#808080"/><rect x="3" y="4" width="5" height="14" fill="#808080"/></svg>`,
+      barn: `<svg viewBox="0 0 32 32"><rect x="2" y="12" width="28" height="18" fill="#a03020"/><rect x="4" y="8" width="24" height="6" fill="#b04030"/><rect x="8" y="4" width="16" height="6" fill="#b04030"/><rect x="12" y="2" width="8" height="4" fill="#b04030"/><rect x="10" y="18" width="12" height="14" fill="#6b4020"/><rect x="4" y="14" width="6" height="6" fill="#f0f0f0"/><rect x="22" y="14" width="6" height="6" fill="#f0f0f0"/></svg>`,
+      silo: `<svg viewBox="0 0 24 40"><rect x="4" y="8" width="16" height="30" fill="#909090"/><rect x="2" y="6" width="20" height="4" fill="#a0a0a0"/><rect x="6" y="2" width="12" height="6" fill="#b0b0b0"/><rect x="8" y="0" width="8" height="4" fill="#a0a0a0"/><rect x="6" y="8" width="2" height="28" fill="#808080"/><rect x="16" y="8" width="2" height="28" fill="#707070"/></svg>`,
+      windmill: `<svg viewBox="0 0 40 48"><rect x="14" y="20" width="12" height="28" fill="#c09060"/><rect x="12" y="18" width="16" height="4" fill="#a07040"/><rect x="16" y="32" width="8" height="16" fill="#6b4020"/><g class="windmill-blade"><rect x="18" y="4" width="4" height="16" fill="#d0d0c0"/><rect x="4" y="18" width="16" height="4" fill="#d0d0c0"/><rect x="20" y="20" width="16" height="4" fill="#c0c0b0"/><rect x="18" y="24" width="4" height="16" fill="#c0c0b0"/><rect x="18" y="18" width="4" height="4" fill="#604020"/></g></svg>`,
+      fencePost: `<svg viewBox="0 0 8 16"><rect x="2" y="0" width="4" height="16" fill="#8b6040"/><rect x="0" y="4" width="8" height="2" fill="#7b5030"/><rect x="0" y="10" width="8" height="2" fill="#7b5030"/></svg>`,
+      sun: `<svg viewBox="0 0 32 32"><rect x="12" y="12" width="8" height="8" fill="#f0d040"/><rect x="10" y="14" width="2" height="4" fill="#e0c030"/><rect x="20" y="14" width="2" height="4" fill="#e0c030"/><rect x="14" y="10" width="4" height="2" fill="#e0c030"/><rect x="14" y="20" width="4" height="2" fill="#e0c030"/><rect x="8" y="8" width="2" height="2" fill="#f0d040"/><rect x="22" y="8" width="2" height="2" fill="#f0d040"/><rect x="8" y="22" width="2" height="2" fill="#f0d040"/><rect x="22" y="22" width="2" height="2" fill="#f0d040"/></svg>`,
+      moon: `<svg viewBox="0 0 32 32"><rect x="10" y="6" width="12" height="20" fill="#e0e0c0"/><rect x="8" y="8" width="2" height="16" fill="#d0d0b0"/><rect x="22" y="8" width="2" height="16" fill="#d0d0b0"/><rect x="12" y="4" width="8" height="2" fill="#d0d0b0"/><rect x="18" y="8" width="6" height="4" fill="#203050"/><rect x="20" y="12" width="4" height="6" fill="#203050"/></svg>`,
+      rain: `<svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="10" fill="#8090a0"/><rect x="8" y="0" width="8" height="6" fill="#8090a0"/><rect x="6" y="18" width="2" height="4" fill="#6090c0"/><rect x="12" y="20" width="2" height="4" fill="#6090c0"/><rect x="18" y="18" width="2" height="4" fill="#6090c0"/><rect x="24" y="20" width="2" height="4" fill="#6090c0"/></svg>`,
+      storm: `<svg viewBox="0 0 32 32"><rect x="4" y="2" width="24" height="10" fill="#506070"/><rect x="8" y="0" width="10" height="4" fill="#506070"/><rect x="14" y="12" width="6" height="4" fill="#f0e040"/><rect x="12" y="16" width="6" height="4" fill="#f0e040"/><rect x="16" y="20" width="4" height="4" fill="#f0e040"/></svg>`,
+      drought: `<svg viewBox="0 0 32 32"><rect x="12" y="8" width="8" height="8" fill="#f0a030"/><rect x="10" y="10" width="2" height="4" fill="#e09020"/><rect x="20" y="10" width="2" height="4" fill="#e09020"/><rect x="4" y="22" width="24" height="2" fill="#a08060"/><rect x="2" y="24" width="8" height="4" fill="#c09060"/><rect x="14" y="24" width="6" height="4" fill="#c09060"/><rect x="24" y="24" width="6" height="4" fill="#c09060"/></svg>`,
+      cloudy: `<svg viewBox="0 0 32 24"><rect x="2" y="10" width="20" height="8" fill="#c0c0c0"/><rect x="6" y="6" width="8" height="6" fill="#c0c0c0"/><rect x="14" y="8" width="6" height="4" fill="#c0c0c0"/><rect x="12" y="6" width="16" height="8" fill="#d0d0d0"/><rect x="16" y="2" width="8" height="6" fill="#d0d0d0"/></svg>`,
+      zombie: `<svg viewBox="0 0 16 20"><rect x="4" y="0" width="8" height="8" fill="#607048"/><rect x="5" y="2" width="2" height="2" fill="#300000"/><rect x="9" y="2" width="2" height="2" fill="#300000"/><rect x="6" y="5" width="4" height="2" fill="#405030"/><rect x="7" y="6" width="2" height="1" fill="#300000"/><rect x="4" y="8" width="8" height="8" fill="#506038"/><rect x="2" y="9" width="3" height="6" fill="#607048"/><rect x="11" y="9" width="3" height="6" fill="#607048"/><rect x="5" y="16" width="3" height="4" fill="#405030"/><rect x="8" y="16" width="3" height="4" fill="#405030"/></svg>`
+    };
+
+    const CROPS = {
+      wheat: { name: 'Wheat', cost: 10, baseYield: 25 },
+      corn: { name: 'Corn', cost: 20, baseYield: 45 },
+      potato: { name: 'Potato', cost: 15, baseYield: 35 },
+      carrot: { name: 'Carrot', cost: 12, baseYield: 30 },
+      tomato: { name: 'Tomato', cost: 25, baseYield: 55 },
+      pumpkin: { name: 'Pumpkin', cost: 40, baseYield: 80 }
+    };
+
+    const EQUIPMENT = {
+      hoe: { name: 'Hoe', cost: 50, yieldBonus: 0.1, maxOwned: 3 },
+      sprinkler: { name: 'Sprinkler', cost: 100, yieldBonus: 0.15, maxOwned: 4 },
+      scarecrow: { name: 'Scarecrow', cost: 150, zombieDefense: 2, maxOwned: 5 },
+      tractor: { name: 'Tractor', cost: 500, yieldBonus: 0.3, maxOwned: 1 }
+    };
+
+    const BUILDINGS = {
+      barn: { name: 'Barn', cost: 300, fieldBonus: 4, requires: 0 },
+      silo: { name: 'Silo', cost: 500, yieldBonus: 0.2, requires: 0 },
+      windmill: { name: 'Windmill', cost: 800, yieldBonus: 0.25, requires: 0 },
+      fence: { name: 'Fence', cost: 350, zombieDefense: 3, requires: 0 }
+    };
+
+    const WEATHER = {
+      sunny: { name: 'Sunny', yieldMod: 1.2, desc: '+20%', icon: 'sun' },
+      rainy: { name: 'Rainy', yieldMod: 1.3, desc: '+30%', icon: 'rain' },
+      cloudy: { name: 'Cloudy', yieldMod: 1.0, desc: '+0%', icon: 'cloudy' },
+      stormy: { name: 'Storm', yieldMod: 0.5, desc: '-50%', icon: 'storm' },
+      drought: { name: 'Drought', yieldMod: 0.3, desc: '-70%', icon: 'drought' }
+    };
+
+    class PlayerState {
+      constructor(id) {
+        this.id = id;
+        this.gold = 500;
+        this.plots = [];
+        this.maxPlots = 8;
+        this.equipment = { hoe: 0, sprinkler: 0, scarecrow: 0, tractor: 0 };
+        this.buildings = { barn: false, silo: false, windmill: false, fence: false };
+        this.zombiesKilled = 0;
+        this.totalEarned = 500;
+        this.activeTab = 'crops';
+        this.logs = [];
+      }
+    }
+
+    class FarmGame {
+      constructor() {
+        this.players = [new PlayerState(0), new PlayerState(1)];
+        this.currentPlayer = 0;
+        this.day = 1;
+        this.maxDays = 10;
+        this.weather = 'sunny';
+        this.isNight = false;
+        this.gameOver = false;
+        this.turnsCompleted = 0;
+
+        this.init();
+      }
+
+      get player() {
+        return this.players[this.currentPlayer];
+      }
+
+      getElement(selector) {
+        return document.querySelector(`#player-${this.currentPlayer} ${selector}`);
+      }
+
+      init() {
+        this.generateWeather();
+        this.players.forEach((p, i) => {
+          this.currentPlayer = i;
+          this.renderBuildings();
+          this.renderShop();
+          this.renderFields();
+          this.renderEquipment();
+          this.renderCelestial();
+          this.updateStats();
+          this.log('Plant crops, END DAY to harvest!', 'info');
+        });
+        this.currentPlayer = 0;
+        this.updateTurnIndicator();
+        this.setupTabListeners();
+      }
+
+      setupTabListeners() {
+        document.querySelectorAll('.shop-tab').forEach(tab => {
+          tab.onclick = (e) => {
+            const panel = e.target.closest('.player-side');
+            const playerId = parseInt(panel.id.split('-')[1]);
+            if (playerId !== this.currentPlayer) return;
+
+            const tabName = e.target.dataset.tab;
+            this.player.activeTab = tabName;
+            panel.querySelectorAll('.shop-tab').forEach(t => t.classList.remove('active'));
+            e.target.classList.add('active');
+            this.renderShop();
+          };
+        });
+      }
+
+      updateTurnIndicator() {
+        document.getElementById('turn-indicator').textContent = `PLAYER ${this.currentPlayer + 1}'s TURN`;
+        document.querySelectorAll('.player-side').forEach((el, i) => {
+          el.classList.toggle('active', i === this.currentPlayer);
+        });
+      }
+
+      generateWeather() {
+        const weathers = Object.keys(WEATHER);
+        const weights = [30, 25, 25, 10, 10];
+        let total = weights.reduce((a, b) => a + b, 0);
+        let rand = Math.random() * total;
+        for (let i = 0; i < weathers.length; i++) {
+          rand -= weights[i];
+          if (rand <= 0) { this.weather = weathers[i]; break; }
+        }
+        const w = WEATHER[this.weather];
+        document.getElementById('weather-icon').innerHTML = PIXEL_ART[w.icon];
+        document.getElementById('weather-text').textContent = `${w.name} ${w.desc}`;
+      }
+
+      renderCelestial() {
+        const el = this.getElement('.celestial');
+        el.innerHTML = this.isNight ? PIXEL_ART.moon : PIXEL_ART.sun;
+      }
+
+      renderBuildings() {
+        const p = this.player;
+        const house = this.getElement('.house');
+        house.innerHTML = p.totalEarned >= 2000 ? PIXEL_ART.house2 : PIXEL_ART.house1;
+
+        const barn = this.getElement('.barn');
+        barn.innerHTML = PIXEL_ART.barn;
+        barn.classList.toggle('hidden', !p.buildings.barn);
+
+        const silo = this.getElement('.silo');
+        silo.innerHTML = PIXEL_ART.silo;
+        silo.classList.toggle('hidden', !p.buildings.silo);
+
+        const windmill = this.getElement('.windmill');
+        windmill.innerHTML = PIXEL_ART.windmill;
+        windmill.classList.toggle('hidden', !p.buildings.windmill);
+        windmill.classList.toggle('active', p.buildings.windmill);
+
+        const fence = this.getElement('.fence-row');
+        fence.classList.toggle('visible', p.buildings.fence);
+        if (p.buildings.fence && fence.children.length === 0) {
+          for (let i = 0; i < 15; i++) {
+            const post = document.createElement('div');
+            post.innerHTML = PIXEL_ART.fencePost;
+            fence.appendChild(post);
+          }
+        }
+      }
+
+      renderShop() {
+        const container = this.getElement('.shop-items');
+        const p = this.player;
+        container.innerHTML = '';
+
+        if (p.activeTab === 'crops') {
+          Object.entries(CROPS).forEach(([key, crop]) => {
+            const owned = p.plots.filter(x => x === key).length;
+            container.innerHTML += `
+              <div class="item-row">
+                <div class="item-info">
+                  <div class="item-icon">${PIXEL_ART[key]}</div>
+                  <div>
+                    <div class="item-name">${crop.name}</div>
+                    <div class="item-cost">${crop.cost}g > ${crop.baseYield}g</div>
+                    <div class="item-owned">Planted: ${owned}</div>
+                  </div>
+                </div>
+                <button onclick="game.buyCrop('${key}')">BUY</button>
+              </div>`;
+          });
+        } else if (p.activeTab === 'equip') {
+          Object.entries(EQUIPMENT).forEach(([key, eq]) => {
+            const bonus = eq.yieldBonus ? `+${eq.yieldBonus*100}%` : `Def:${eq.zombieDefense}`;
+            container.innerHTML += `
+              <div class="item-row">
+                <div class="item-info">
+                  <div class="item-icon">${PIXEL_ART[key]}</div>
+                  <div>
+                    <div class="item-name">${eq.name}</div>
+                    <div class="item-cost">${eq.cost}g ${bonus}</div>
+                    <div class="item-owned">${p.equipment[key]}/${eq.maxOwned}</div>
+                  </div>
+                </div>
+                <button onclick="game.buyEquipment('${key}')" ${p.equipment[key] >= eq.maxOwned ? 'disabled' : ''}>BUY</button>
+              </div>`;
+          });
+        } else {
+          Object.entries(BUILDINGS).forEach(([key, bld]) => {
+            const bonus = bld.fieldBonus ? `+${bld.fieldBonus} plots` :
+                         bld.zombieDefense ? `Def:${bld.zombieDefense}` : `+${bld.yieldBonus*100}%`;
+            container.innerHTML += `
+              <div class="item-row">
+                <div class="item-info">
+                  <div class="item-icon">${key === 'fence' ? PIXEL_ART.fencePost : PIXEL_ART[key]}</div>
+                  <div>
+                    <div class="item-name">${bld.name}</div>
+                    <div class="item-cost">${bld.cost}g ${bonus}</div>
+                    <div class="item-owned">${p.buildings[key] ? 'BUILT' : ''}</div>
+                  </div>
+                </div>
+                <button onclick="game.buyBuilding('${key}')" ${p.buildings[key] ? 'disabled' : ''}>${p.buildings[key] ? 'DONE' : 'BUY'}</button>
+              </div>`;
+          });
+        }
+      }
+
+      renderFields() {
+        const container = this.getElement('.fields-container');
+        const p = this.player;
+        container.innerHTML = '';
+        const size = p.maxPlots <= 8 ? 1 : p.maxPlots <= 12 ? 2 : 3;
+        container.className = `fields-container size-${size}`;
+
+        for (let i = 0; i < p.maxPlots; i++) {
+          const crop = p.plots[i];
+          const plot = document.createElement('div');
+          plot.className = 'field-plot' + (crop ? ' planted' : '');
+          if (crop) plot.innerHTML = PIXEL_ART[crop];
+          plot.onclick = () => this.removeCrop(i);
+          container.appendChild(plot);
+        }
+      }
+
+      renderEquipment() {
+        const container = this.getElement('.equipment-area');
+        const p = this.player;
+        container.innerHTML = '';
+        Object.entries(p.equipment).forEach(([key, count]) => {
+          for (let i = 0; i < count; i++) {
+            const el = document.createElement('div');
+            el.className = 'equip-icon';
+            el.innerHTML = PIXEL_ART[key];
+            container.appendChild(el);
+          }
+        });
+      }
+
+      updateStats() {
+        const panel = document.getElementById(`player-${this.currentPlayer}`);
+        const p = this.player;
+        panel.querySelector('.stat-gold').textContent = p.gold;
+        panel.querySelector('.stat-slain').textContent = p.zombiesKilled;
+        document.getElementById('day').textContent = this.day;
+      }
+
+      buyCrop(type) {
+        if (this.gameOver) return;
+        const p = this.player;
+        const crop = CROPS[type];
+        if (p.gold < crop.cost) { this.log('Not enough gold!', 'negative'); return; }
+        if (p.plots.length >= p.maxPlots) { this.log('Fields full!', 'negative'); return; }
+        p.gold -= crop.cost;
+        p.plots.push(type);
+        this.log(`Planted ${crop.name}`, 'info');
+        this.renderFields();
+        this.renderShop();
+        this.updateStats();
+      }
+
+      removeCrop(index) {
+        if (this.gameOver) return;
+        const p = this.player;
+        if (!p.plots[index]) return;
+        const crop = CROPS[p.plots[index]];
+        const refund = Math.floor(crop.cost * 0.5);
+        p.gold += refund;
+        this.log(`Removed ${crop.name} +${refund}g`, 'info');
+        p.plots.splice(index, 1);
+        this.renderFields();
+        this.renderShop();
+        this.updateStats();
+      }
+
+      buyEquipment(type) {
+        if (this.gameOver) return;
+        const p = this.player;
+        const eq = EQUIPMENT[type];
+        if (p.gold < eq.cost) { this.log('Not enough gold!', 'negative'); return; }
+        if (p.equipment[type] >= eq.maxOwned) return;
+        p.gold -= eq.cost;
+        p.equipment[type]++;
+        this.log(`Bought ${eq.name}`, 'info');
+        this.renderEquipment();
+        this.renderShop();
+        this.updateStats();
+      }
+
+      buyBuilding(type) {
+        if (this.gameOver) return;
+        const p = this.player;
+        const bld = BUILDINGS[type];
+        if (p.buildings[type]) return;
+        if (p.gold < bld.cost) { this.log('Not enough gold!', 'negative'); return; }
+        p.gold -= bld.cost;
+        p.buildings[type] = true;
+        if (bld.fieldBonus) p.maxPlots += bld.fieldBonus;
+        this.log(`Built ${bld.name}!`, 'positive');
+        this.renderBuildings();
+        this.renderFields();
+        this.renderShop();
+        this.updateStats();
+      }
+
+      calculateYieldBonus(p) {
+        let bonus = 0;
+        Object.entries(p.equipment).forEach(([key, count]) => {
+          if (EQUIPMENT[key].yieldBonus) bonus += EQUIPMENT[key].yieldBonus * count;
+        });
+        Object.entries(p.buildings).forEach(([key, owned]) => {
+          if (owned && BUILDINGS[key].yieldBonus) bonus += BUILDINGS[key].yieldBonus;
+        });
+        return bonus;
+      }
+
+      calculateZombieDefense(p) {
+        let defense = 0;
+        defense += p.equipment.scarecrow * EQUIPMENT.scarecrow.zombieDefense;
+        if (p.buildings.fence) defense += BUILDINGS.fence.zombieDefense;
+        return defense;
+      }
+
+      endTurn() {
+        if (this.gameOver) return;
+        const p = this.player;
+
+        // Auto-harvest crops first
+        if (p.plots.length > 0) {
+          const weatherMod = WEATHER[this.weather].yieldMod;
+          const equipBonus = this.calculateYieldBonus(p);
+          let totalYield = 0;
+          p.plots.forEach(type => {
+            totalYield += Math.floor(CROPS[type].baseYield * weatherMod * (1 + equipBonus));
+          });
+          totalYield = Math.floor(totalYield * (0.9 + Math.random() * 0.2));
+          p.gold += totalYield;
+          p.totalEarned += totalYield;
+
+          this.showFloatingText(`+${totalYield}g`, '#70a040');
+          this.log(`Harvest: +${totalYield}g`, 'positive');
+          p.plots = [];
+          this.renderFields();
+          this.renderBuildings();
+          this.updateStats();
+        }
+
+        this.turnsCompleted++;
+
+        // Run zombie attack for current player
+        this.runZombieAttack(() => {
+          // Switch to next player or next day
+          if (this.turnsCompleted % 2 === 0) {
+            // Both players finished, advance day
+            this.day++;
+            if (this.day > this.maxDays) {
+              this.endGame();
+              return;
+            }
+            this.generateWeather();
+            document.getElementById('day').textContent = this.day;
+          }
+
+          this.currentPlayer = this.turnsCompleted % 2;
+          this.updateTurnIndicator();
+
+          // Reset day view for all players
+          this.players.forEach((_, i) => {
+            this.currentPlayer = i;
+            this.renderCelestial();
+            document.querySelector(`#player-${i} .farm-view`).classList.remove('night');
+          });
+          this.currentPlayer = this.turnsCompleted % 2;
+        });
+      }
+
+      runZombieAttack(callback) {
+        const p = this.player;
+        const fv = this.getElement('.farm-view');
+        fv.classList.add('night');
+        this.renderCelestial();
+
+        const zombieCount = Math.min(2 + Math.floor(this.day / 2), 8);
+        const container = this.getElement('.zombies-container');
+        const zombies = [];
+
+        document.getElementById('alert').classList.add('show');
+
+        for (let i = 0; i < zombieCount; i++) {
+          setTimeout(() => {
+            const z = document.createElement('div');
+            z.className = 'zombie';
+            z.innerHTML = PIXEL_ART.zombie;
+            z.style.left = '-30px';
+            z.style.bottom = `${40 + Math.random() * 8}%`;
+            container.appendChild(z);
+            zombies.push(z);
+          }, i * 150);
+        }
+
+        setTimeout(() => {
+          const defense = this.calculateZombieDefense(p);
+          const blocked = Math.min(defense, zombies.length);
+          const through = zombies.length - blocked;
+
+          zombies.forEach((z, i) => {
+            z.style.left = i < blocked ? `${40 + Math.random() * 60}px` : `${120 + Math.random() * 60}px`;
+            if (i < blocked) {
+              setTimeout(() => {
+                z.classList.add('dying');
+                p.zombiesKilled++;
+                this.updateStats();
+                setTimeout(() => z.remove(), 400);
+              }, 600);
+            }
+          });
+
+          setTimeout(() => {
+            if (through > 0) {
+              const damage = through * 40;
+              p.gold = Math.max(0, p.gold - damage);
+              this.showFloatingText(`-${damage}g`, '#c04040');
+              this.log(`${through} zombies! -${damage}g`, 'negative');
+            } else if (zombies.length > 0) {
+              this.log('Zombies defeated!', 'positive');
+            }
+
+            zombies.forEach(z => {
+              if (!z.classList.contains('dying')) {
+                z.classList.add('dying');
+                setTimeout(() => z.remove(), 400);
+              }
+            });
+
+            document.getElementById('alert').classList.remove('show');
+            this.updateStats();
+
+            setTimeout(callback, 600);
+          }, 1200);
+        }, zombieCount * 150 + 300);
+      }
+
+      endGame() {
+        this.gameOver = true;
+        const p1 = this.players[0].gold;
+        const p2 = this.players[1].gold;
+
+        document.getElementById('score-p1').textContent = `${p1} G`;
+        document.getElementById('score-p2').textContent = `${p2} G`;
+
+        let result;
+        if (p1 > p2) {
+          result = 'PLAYER 1 WINS!';
+          document.getElementById('player-0').classList.add('winner');
+          document.getElementById('player-1').classList.add('loser');
+        } else if (p2 > p1) {
+          result = 'PLAYER 2 WINS!';
+          document.getElementById('player-1').classList.add('winner');
+          document.getElementById('player-0').classList.add('loser');
+        } else {
+          result = "IT'S A TIE!";
+        }
+
+        document.getElementById('result-text').textContent = result;
+        document.getElementById('game-over').classList.add('show');
+      }
+
+      showFloatingText(text, color) {
+        const farm = this.getElement('.farm-view');
+        const el = document.createElement('div');
+        el.className = 'floating-text';
+        el.textContent = text;
+        el.style.color = color;
+        el.style.left = '50%';
+        el.style.top = '40%';
+        farm.appendChild(el);
+        setTimeout(() => el.remove(), 800);
+      }
+
+      log(message, type = 'info') {
+        const p = this.player;
+        p.logs.unshift({ message, type });
+        if (p.logs.length > 20) p.logs.pop();
+        const container = this.getElement('.log-panel');
+        container.innerHTML = p.logs.map(l =>
+          `<div class="log-entry log-${l.type}">${l.message}</div>`
+        ).join('');
+      }
+    }
+
+    const game = new FarmGame();
+  </script>
+</body>
+</html>

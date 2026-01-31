@@ -1,0 +1,297 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.title {
+  font-size: 3rem;
+  font-weight: 700;
+  margin: 0;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.subtitle {
+  color: #888;
+  margin: 0.5rem 0 2rem;
+  font-size: 1.1rem;
+}
+
+/* Gender Selection */
+.gender-select {
+  margin-top: 3rem;
+  text-align: center;
+}
+
+.gender-prompt {
+  font-size: 1.3rem;
+  color: #aaa;
+  margin-bottom: 2rem;
+}
+
+.gender-buttons {
+  display: flex;
+  gap: 2rem;
+}
+
+.gender-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2.5rem 3rem;
+  background: linear-gradient(145deg, #2a2a3e, #1e1e2e);
+  border: 2px solid transparent;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.gender-button:hover {
+  background: linear-gradient(145deg, #3a3a4e, #2a2a3e);
+  border-color: #667eea;
+  transform: translateY(-4px);
+  box-shadow: 0 8px 30px rgba(102, 126, 234, 0.3);
+}
+
+.gender-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  color: white;
+}
+
+.gender-label {
+  font-size: 1.2rem;
+  color: #fff;
+  font-weight: 500;
+}
+
+/* Loading */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 4rem;
+  color: #888;
+  font-size: 1.1rem;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #333;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.error {
+  font-size: 1.2rem;
+  color: #e74c3c;
+  margin-top: 4rem;
+}
+
+/* Card Stack */
+.card-stack {
+  position: relative;
+  width: 320px;
+  height: 420px;
+  margin: 1rem 0;
+}
+
+.card {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(145deg, #2a2a3e, #1e1e2e);
+  border-radius: 24px;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+}
+
+.card-bg-2 {
+  transform: scale(0.88) translateY(24px);
+  opacity: 0.3;
+}
+
+.card-bg-1 {
+  transform: scale(0.94) translateY(12px);
+  opacity: 0.6;
+}
+
+.card-main {
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-main.slide-left {
+  transform: translateX(-120%) rotate(-15deg);
+  opacity: 0;
+}
+
+.card-main.slide-right {
+  transform: translateX(120%) rotate(15deg);
+  opacity: 0;
+}
+
+/* Image Container */
+.image-container {
+  width: 100%;
+  height: 340px;
+  background: #1a1a2a;
+  overflow: hidden;
+}
+
+.image-container.loaded .person-image {
+  opacity: 1;
+}
+
+.person-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* Person Info */
+.person-info {
+  padding: 1.2rem;
+  text-align: center;
+  background: linear-gradient(to top, rgba(26, 26, 42, 1), rgba(26, 26, 42, 0.95));
+}
+
+.person-name {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* Controls */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.nav-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 1rem 1.5rem;
+  background: linear-gradient(145deg, #3a3a4e, #2a2a3e);
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 80px;
+}
+
+.nav-button:hover:not(:disabled) {
+  background: linear-gradient(145deg, #4a4a5e, #3a3a4e);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(102, 126, 234, 0.3);
+}
+
+.nav-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.nav-button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.arrow {
+  font-size: 1.8rem;
+  color: #fff;
+}
+
+.key-hint {
+  font-size: 0.7rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.counter {
+  font-size: 1.3rem;
+  color: #888;
+  font-weight: 500;
+  min-width: 70px;
+  text-align: center;
+}
+
+.hint {
+  margin-top: 1.5rem;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+/* Light mode */
+@media (prefers-color-scheme: light) {
+  .gender-button {
+    background: linear-gradient(145deg, #ffffff, #f0f0f5);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  }
+
+  .gender-button:hover {
+    background: linear-gradient(145deg, #f8f8ff, #e8e8f0);
+  }
+
+  .gender-label {
+    color: #333;
+  }
+
+  .card {
+    background: linear-gradient(145deg, #ffffff, #f0f0f5);
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+  }
+
+  .image-container {
+    background: #e8e8f0;
+  }
+
+  .person-info {
+    background: linear-gradient(to top, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.95));
+  }
+
+  .person-name {
+    color: #333;
+  }
+
+  .nav-button {
+    background: linear-gradient(145deg, #ffffff, #e8e8f0);
+  }
+
+  .nav-button:hover:not(:disabled) {
+    background: linear-gradient(145deg, #f8f8ff, #e0e0f0);
+  }
+
+  .arrow {
+    color: #333;
+  }
+}
